@@ -169,3 +169,6 @@
 .shift-menu-item:hover { background: var(--accent-soft); color: var(--accent); }
 .shift-menu-item-danger { color: var(--danger); }
 .shift-menu-item-danger:hover { background: var(--danger-soft); color: var(--danger); }
+
+/* Rincian COAL per seam di dalam sel COAL (rekap) */
+.seam-sub { font-size: 10px; font-weight: 500; line-height: 1.25; margin-top: 2px; color: var(--text-muted); white-space: nowrap; }
