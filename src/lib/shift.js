@@ -18,18 +18,15 @@ const { buildShiftLabel } = require("@/lib/time");
 // bukan ikut bikin baru.
 async function getOrCreateOpenShift() {
   const existing = await pool.query(
-    `SELECT * FROM shifts WHERE status = 'open' ORDER BY id DESC LIMIT 1`
+    `SELECT *, (now() - opened_at > interval '13 hours') AS stale
+     FROM shifts WHERE status = 'open' ORDER BY id DESC LIMIT 1`
   );
 
   const { shiftType: currentType, label: currentLabel } = buildShiftLabel();
 
   if (existing.rows.length > 0) {
     const openShift = existing.rows[0];
-    const openedTooLong = await pool.query(
-      `SELECT now() - opened_at > interval '13 hours' AS stale FROM shifts WHERE id = $1`,
-      [openShift.id]
-    );
-    const isStale = openedTooLong.rows[0].stale;
+    const isStale = openShift.stale;
 
     if (openShift.shift_type === currentType && !isStale) {
       return openShift;
