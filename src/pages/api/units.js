@@ -2,6 +2,7 @@ const { pool, ensureSchema } = require("@/lib/db");
 const { getUserFromReq } = require("@/lib/auth");
 const { atLeast } = require("@/lib/roles");
 const { logActivity } = require("@/lib/activity");
+const { clearCache } = require("@/lib/cache");
 
 export default async function handler(req, res) {
   try {
@@ -42,6 +43,10 @@ export default async function handler(req, res) {
         const { unitId, fleetId } = req.body || {};
         if (!unitId) return res.status(400).json({ error: "unitId wajib diisi" });
         await pool.query(`UPDATE units SET fleet_id = $1 WHERE id = $2`, [fleetId || null, unitId]);
+        // Sinkron: operator yang sedang memegang unit ini ikut berpindah excavator.
+        await pool.query(`UPDATE users SET fleet_id = $1 WHERE role = 'operator' AND unit_id = $2`, [fleetId || null, unitId]);
+        clearCache("recap:");
+        clearCache("display:");
         await logActivity(user.id, "assign_fleet", { unitId, fleetId: fleetId || null });
         return res.status(200).json({ ok: true });
       }
@@ -87,6 +92,14 @@ export default async function handler(req, res) {
           `UPDATE units SET ${sets.join(", ")} WHERE id = ANY($1::int[]) AND active = true RETURNING id`,
           params
         );
+        if (setFleet) {
+          await pool.query(
+            `UPDATE users SET fleet_id = $1 WHERE role = 'operator' AND unit_id = ANY($2::int[])`,
+            [fleetId ? Number(fleetId) : null, r.rows.map((x) => x.id)]
+          );
+        }
+        clearCache("recap:");
+        clearCache("display:");
         await logActivity(user.id, "bulk_assign_units", {
           count: r.rowCount, fleetId: setFleet ? (fleetId || null) : "tetap", pitId: setPit ? (pitId || null) : "tetap",
         });
