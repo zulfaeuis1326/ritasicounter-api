@@ -7,7 +7,7 @@ import Combobox from "@/components/Combobox";
 
 const KEEP = "__keep";   // pilihan "jangan diubah"
 const NONE = "__none";   // pilihan "lepas / kosongkan"
-const TABS = [["hd", "Penempatan HD"], ["pc", "PC / Loader"], ["pit", "Lokasi (PIT)"], ["add", "Tambah HD"]];
+const TABS = [["hd", "Penempatan HD"], ["pc", "PC / Loader"], ["pit", "Lokasi (PIT)"], ["seam", "Seam Coal"], ["add", "Tambah HD"]];
 
 async function api(method, url, body) {
   const res = await fetch(url, {
@@ -27,6 +27,8 @@ export default function KelolaFleet() {
   const [fleets, setFleets] = useState([]);
   const [units, setUnits] = useState([]);
   const [pits, setPits] = useState([]);
+  const [seams, setSeams] = useState([]);
+  const [newSeamName, setNewSeamName] = useState("");
   const [banner, setBanner] = useState(null); // { type: "ok" | "warn" | "error", text }
   const [saving, setSaving] = useState(false);
 
@@ -72,8 +74,8 @@ export default function KelolaFleet() {
 
   // Muat ulang dari database. Mengembalikan daftar unit terbaru (dipakai untuk memeriksa hasil simpan).
   const loadAll = useCallback(async () => {
-    const [f, u, p] = await Promise.all([api("GET", "/api/fleets"), api("GET", "/api/units"), api("GET", "/api/pits")]);
-    setFleets(f); setUnits(u); setPits(p);
+    const [f, u, p, sm] = await Promise.all([api("GET", "/api/fleets"), api("GET", "/api/units"), api("GET", "/api/pits"), api("GET", "/api/seams")]);
+    setFleets(f); setUnits(u); setPits(p); setSeams(sm);
     return u;
   }, []);
 
@@ -174,6 +176,36 @@ export default function KelolaFleet() {
       await loadAll();
       setBanner({ type: "ok", text: "PC " + newFleetName.trim() + " tersimpan di database." });
       setNewFleetName(""); setNewFleetPit("");
+    } catch (err) { fail(err); } finally { setSaving(false); }
+  }
+
+  // ---------- Seam COAL ----------
+  async function changeFleetSeam(f, val) {
+    setSaving(true);
+    try {
+      await api("POST", "/api/fleets", { action: "set_seam", fleetId: f.id, seamId: val === "" ? null : Number(val) });
+      await loadAll();
+      setBanner({ type: "ok", text: "Seam PC " + f.name + " tersimpan. Berlaku untuk ritasi COAL berikutnya." });
+    } catch (e) { fail(e); } finally { setSaving(false); }
+  }
+  async function addNewSeam(e) {
+    e.preventDefault();
+    if (!newSeamName.trim()) return;
+    setSaving(true);
+    try {
+      await api("POST", "/api/seams", { name: newSeamName.trim() });
+      await loadAll();
+      setBanner({ type: "ok", text: "Seam " + newSeamName.trim().toUpperCase() + " tersimpan di database." });
+      setNewSeamName("");
+    } catch (err) { fail(err); } finally { setSaving(false); }
+  }
+  async function deleteSeam(s) {
+    if (!window.confirm("Hapus seam " + s.name + "? PC yang memakainya jadi belum diset.")) return;
+    setSaving(true);
+    try {
+      await api("DELETE", "/api/seams", { id: s.id });
+      await loadAll();
+      setBanner({ type: "ok", text: "Seam " + s.name + " dihapus dari daftar." });
     } catch (err) { fail(err); } finally { setSaving(false); }
   }
 
@@ -322,6 +354,11 @@ export default function KelolaFleet() {
                   <div key={f.id} className="fl-pcrow">
                     <div className="fl-name">{f.name} <span className="fl-badge">{members} HD</span></div>
                     {pitSelect(value, (v) => setFleetPitDraft({ ...fleetPitDraft, [f.id]: v === "" ? NONE : v }), null)}
+                    <div className="field-label mt-8 mb-6">Seam COAL</div>
+                    <select className="field-input" value={f.seam_id ? String(f.seam_id) : ""} disabled={saving} onChange={(e) => changeFleetSeam(f, e.target.value)}>
+                      <option value="">-- Belum diset --</option>
+                      {seams.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </select>
                     {draft !== undefined && (
                       <button className="btn btn-primary mt-8" disabled={saving} onClick={() => saveFleetPit(f)}>{saving ? "Menyimpan..." : "Simpan lokasi " + f.name}</button>
                     )}
@@ -379,6 +416,34 @@ export default function KelolaFleet() {
               <h2 className="sec-title-icon">Tambah Lokasi</h2>
               <input className="field-input mb-12" value={newPitName} onChange={(e) => setNewPitName(e.target.value)} placeholder="Contoh: PIT BARU" />
               <button className="auth-submit" disabled={saving || !newPitName.trim()}>{saving ? "Menyimpan..." : "Simpan Lokasi"}</button>
+            </form>
+          </>
+        )}
+
+        {tab === "seam" && (
+          <>
+            <div className="card">
+              <h2 className="sec-title-icon">Seam Coal</h2>
+              <div className="hint mb-12">Seam diset per PC di tab PC / Loader. Ritasi COAL otomatis tercatat ke seam PC saat itu.</div>
+              {seams.map((s) => (
+                <div key={s.id} className="pit-row">
+                  <div className="pit-row__main">
+                    <span className="fl-name">{s.name}</span>
+                    <div className="pit-row__meta">
+                      <span className="fl-badge">{fleets.filter((f) => f.seam_id === s.id).length} PC</span>
+                    </div>
+                  </div>
+                  <div className="pit-row__actions">
+                    <button className="btn btn-danger pit-row__btn pit-row__btn-danger" type="button" onClick={() => deleteSeam(s)} disabled={saving}>Hapus</button>
+                  </div>
+                </div>
+              ))}
+              {seams.length === 0 && <div className="hint">Belum ada seam. Tambahkan di bawah.</div>}
+            </div>
+            <form className="card" onSubmit={addNewSeam}>
+              <h2 className="sec-title-icon">Tambah Seam</h2>
+              <input className="field-input mb-12" value={newSeamName} onChange={(e) => setNewSeamName(e.target.value)} placeholder="Contoh: TJ" />
+              <button className="auth-submit" disabled={saving || !newSeamName.trim()}>{saving ? "Menyimpan..." : "Simpan Seam"}</button>
             </form>
           </>
         )}
