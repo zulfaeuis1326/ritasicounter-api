@@ -1,5 +1,6 @@
 const { pool, ensureSchema } = require("@/lib/db");
 const { getOrCreateOpenShift } = require("@/lib/shift");
+const { cached } = require("@/lib/cache");
 const { buildRecap } = require("@/lib/recap");
 const { getUserFromReq } = require("@/lib/auth");
 const { atLeast } = require("@/lib/roles");
@@ -8,11 +9,11 @@ const { logActivity } = require("@/lib/activity");
 export default async function handler(req, res) {
   try {
     await ensureSchema();
-    const user = await getUserFromReq(req);
+    const user = await getUserFromReq(req, { cache: req.method === "GET" });
     if (!user) return res.status(401).json({ error: "Belum login" });
 
     if (req.method === "GET") {
-      const shift = await getOrCreateOpenShift();
+      const shift = await cached("openshift", 2000, getOrCreateOpenShift);
       const lockedUnitId = user.role === "operator" ? user.unit_id : null;
       const lockedOperatorId = user.role === "operator" ? user.id : null;
       const result = await pool.query(
