@@ -182,6 +182,28 @@ export default async function handler(req, res) {
     }
   });
 
+  // ---- Rincian COAL per seam (kolom tambahan di tabel rincian material) ----
+  const { seamText } = require("@/lib/materials");
+  const seamCol = 3 + MATERIALS.length;
+  const seamHead = matHeaderRow.getCell(seamCol);
+  seamHead.value = "Rincian COAL per Seam";
+  seamHead.fill = HEADER_FILL;
+  seamHead.font = HEADER_FONT;
+  seamHead.alignment = { horizontal: "center", wrapText: true };
+  seamHead.border = THIN_BORDER;
+  units.forEach((u, rowOffset) => {
+    const c = sheet.getRow(matHeaderIdx + 1 + rowOffset).getCell(seamCol);
+    c.value = seamText(u.coalSeams) || "-";
+    c.alignment = { horizontal: "center", wrapText: true };
+    c.border = THIN_BORDER;
+  });
+  const seamTotal = matTotalRow.getCell(seamCol);
+  seamTotal.value = seamText(recap.grandCoalSeams) || "-";
+  seamTotal.font = { bold: true };
+  seamTotal.fill = TOTAL_FILL;
+  seamTotal.border = THIN_BORDER;
+  seamTotal.alignment = { horizontal: "center", wrapText: true };
+
   // ---- Lebar kolom ----
   sheet.getColumn(1).width = 14;
   for (let i = 2; i <= 2 + hours.length; i++) sheet.getColumn(i).width = 13;
