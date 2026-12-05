@@ -21,12 +21,22 @@ CREATE TABLE IF NOT EXISTS pits (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS pits_name_active_key ON pits(name) WHERE active = true;
 
+-- ===== Master seam batubara (TJ, TIWA, dst) =====
+CREATE TABLE IF NOT EXISTS seams (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS seams_name_active_key ON seams(name) WHERE active = true;
+
 -- ===== Fleet: PC/Loader sebagai "induk" =====
 CREATE TABLE IF NOT EXISTS fleets (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
   active BOOLEAN NOT NULL DEFAULT true,
   pit_id INTEGER REFERENCES pits(id),
+  seam_id INTEGER REFERENCES seams(id) ON DELETE SET NULL,   -- seam COAL yang sedang digali PC ini
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS fleets_name_active_key ON fleets(name) WHERE active = true;
@@ -79,6 +89,7 @@ CREATE TABLE IF NOT EXISTS ritasi_clicks (
   operator_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   fleet_id INTEGER REFERENCES fleets(id) ON DELETE SET NULL,  -- snapshot saat klik
   pit_id INTEGER REFERENCES pits(id) ON DELETE SET NULL,      -- snapshot saat klik
+  seam_id INTEGER REFERENCES seams(id) ON DELETE SET NULL,    -- snapshot seam saat klik COAL
   client_request_id TEXT,                                      -- kunci idempotensi dari klien
   clicked_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -105,3 +116,6 @@ ON CONFLICT DO NOTHING;
 -- otomatis jadi 'superadmin' (logic ini ada di kode aplikasi,
 -- bukan di database).
 -- ============================================================
+
+-- ===== Seed seam awal =====
+INSERT INTO seams (name) VALUES ('TJ'), ('TIWA') ON CONFLICT DO NOTHING;
