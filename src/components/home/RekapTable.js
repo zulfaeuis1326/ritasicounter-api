@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import ShareWaModal from "@/components/home/ShareWaModal";
 
+import { seamText } from "@/lib/materials";
+
 const MATERIALS = ["OB", "COAL", "SOIL", "SOLU", "MUD"];
 const ALL_HOURS = Array.from({ length: 24 }, function (_, i) { return i; });
 
@@ -69,11 +71,12 @@ export default function RekapTable({ allRecapUnits, showAllUnits, setShowAllUnit
   const groupMap = new Map();
   visible.forEach(function (u) {
     const key = u.fleet_name || "Belum ada Fleet";
-    if (!groupMap.has(key)) groupMap.set(key, { name: key, pit: u.pit_name || "-", units: [], total: 0, mat: {} });
+    if (!groupMap.has(key)) groupMap.set(key, { name: key, pit: u.pit_name || "-", units: [], total: 0, mat: {}, coalSeams: {} });
     const g = groupMap.get(key);
     g.units.push(u);
     g.total += u.total;
     MATERIALS.forEach(function (mt) { g.mat[mt] = (g.mat[mt] || 0) + ((u.materialTotals && u.materialTotals[mt]) || 0); });
+    Object.entries(u.coalSeams || {}).forEach(function (e) { g.coalSeams[e[0]] = (g.coalSeams[e[0]] || 0) + e[1]; });
   });
   const groups = Array.from(groupMap.values()).sort(function (a, b) {
     return b.total - a.total || a.name.localeCompare(b.name);
@@ -187,7 +190,7 @@ export default function RekapTable({ allRecapUnits, showAllUnits, setShowAllUnit
                     <b>{g.name}</b>
                     <span className="fleet-meta">{g.units.length} HD &middot; {g.pit}</span>
                   </td>
-                  {MATERIALS.map(function (mt) { return <td key={mt}>{g.mat[mt] || 0}</td>; })}
+                  {MATERIALS.map(function (mt) { return <td key={mt}>{g.mat[mt] || 0}{mt === "COAL" && seamText(g.coalSeams) ? <div className="seam-sub">{seamText(g.coalSeams)}</div> : null}</td>; })}
                   <td><b>{g.total}</b></td>
                 </tr>
                 {open && g.units.map(function (u) {
@@ -202,6 +205,7 @@ export default function RekapTable({ allRecapUnits, showAllUnits, setShowAllUnit
                         return (
                           <td key={mt} style={v > 0 ? { background: "rgba(239,138,0," + a.toFixed(2) + ")", fontWeight: 600 } : { color: "var(--text-muted)" }}>
                             {v}
+                            {mt === "COAL" && seamText(u.coalSeams) ? <div className="seam-sub">{seamText(u.coalSeams)}</div> : null}
                           </td>
                         );
                       })}
@@ -236,6 +240,7 @@ export default function RekapTable({ allRecapUnits, showAllUnits, setShowAllUnit
           }, []);
           const rows = (recap.units || []).map(function (u) {
             const mat = {};
+            const coal = {};
             let total = 0;
             hourIdx.forEach(function (i) {
               const h = u.hourly[i];
@@ -244,14 +249,21 @@ export default function RekapTable({ allRecapUnits, showAllUnits, setShowAllUnit
               Object.entries(h.materials || {}).forEach(function (entry) {
                 mat[entry[0]] = (mat[entry[0]] || 0) + entry[1];
               });
+              Object.entries(h.coalSeams || {}).forEach(function (entry) {
+                coal[entry[0]] = (coal[entry[0]] || 0) + entry[1];
+              });
             });
-            return { name: u.name, fleet_name: u.fleet_name, pit_name: u.pit_name, total, mat };
+            return { name: u.name, fleet_name: u.fleet_name, pit_name: u.pit_name, total, mat, coal };
           }).filter(function (r) { return r.total > 0; });
 
           const grandMat = {};
+          const grandCoal = {};
           let grandTotal = 0;
           rows.forEach(function (r) {
             grandTotal += r.total;
+            Object.entries(r.coal).forEach(function (entry) {
+              grandCoal[entry[0]] = (grandCoal[entry[0]] || 0) + entry[1];
+            });
             Object.entries(r.mat).forEach(function (entry) {
               grandMat[entry[0]] = (grandMat[entry[0]] || 0) + entry[1];
             });
@@ -267,12 +279,12 @@ export default function RekapTable({ allRecapUnits, showAllUnits, setShowAllUnit
             "",
             "Per unit:",
             ...(rows.length === 0 ? ["Belum ada ritasi di jam terpilih."] : rows.map(function (r) {
-              const matStr = MATERIALS.filter(function (m) { return r.mat[m]; }).map(function (m) { return m + " " + r.mat[m]; }).join(", ");
+              const matStr = MATERIALS.filter(function (m) { return r.mat[m]; }).map(function (m) { return m + " " + r.mat[m] + (m === "COAL" && seamText(r.coal) ? " (" + seamText(r.coal) + ")" : ""); }).join(", ");
               return "- " + r.name + " (" + (r.fleet_name || "-") + " / " + (r.pit_name || "-") + "): " + r.total + " rit" + (matStr ? " (" + matStr + ")" : "");
             })),
             "",
             "Total material:",
-            ...MATERIALS.filter(function (m) { return grandMat[m]; }).map(function (m) { return "- " + m + ": " + grandMat[m] + " rit"; }),
+            ...MATERIALS.filter(function (m) { return grandMat[m]; }).map(function (m) { return "- " + m + ": " + grandMat[m] + " rit" + (m === "COAL" && seamText(grandCoal) ? " (" + seamText(grandCoal) + ")" : ""); }),
             "",
             "Total keseluruhan: " + grandTotal + " rit",
           ].filter(function (l) { return l !== null; });
