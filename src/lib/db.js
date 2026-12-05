@@ -182,6 +182,19 @@ async function runMigrations() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS work_pit_id INTEGER REFERENCES pits(id) ON DELETE SET NULL;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS work_set BOOLEAN NOT NULL DEFAULT false;
 
+    -- Seam batubara (mis. TJ, TIWA): master daftar, diset per fleet (PC/excavator) oleh pengawas.
+    -- Klik COAL mencatat snapshot seam fleet-nya saat itu, jadi rekap lama tidak bergeser
+    -- kalau seam fleet diganti belakangan.
+    CREATE TABLE IF NOT EXISTS seams (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      active BOOLEAN NOT NULL DEFAULT true,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS seams_name_active_key ON seams(name) WHERE active = true;
+    ALTER TABLE fleets ADD COLUMN IF NOT EXISTS seam_id INTEGER REFERENCES seams(id) ON DELETE SET NULL;
+    ALTER TABLE ritasi_clicks ADD COLUMN IF NOT EXISTS seam_id INTEGER REFERENCES seams(id) ON DELETE SET NULL;
+
     -- Daftar approval shift: filter status + urut terbaru tetap cepat walau riwayat bertahun-tahun.
     CREATE INDEX IF NOT EXISTS shifts_review_idx ON shifts(review_status, status, id DESC);
 
@@ -231,6 +244,16 @@ async function runMigrations() {
       ('TIWA ABADI'), ('BARA TABANG'), ('RDC')
     ON CONFLICT DO NOTHING;
   `);
+
+  // Seed seam awal SEKALI SAJA (dijaga flag), supaya seam yang sudah dihapus pengawas
+  // tidak muncul lagi setiap server start.
+  const seamFlag = await pool.query(
+    `INSERT INTO app_settings (key, value) VALUES ('seams_seeded', '1')
+     ON CONFLICT (key) DO NOTHING RETURNING key`
+  );
+  if (seamFlag.rows.length > 0) {
+    await pool.query(`INSERT INTO seams (name) VALUES ('TJ'), ('TIWA') ON CONFLICT DO NOTHING`);
+  }
 
   // Migrasi role 4-tingkat: akun admin PALING AWAL (created_at/id terkecil) otomatis
   // dipromosikan jadi superadmin — sekali saja, hanya kalau belum ada superadmin sama sekali.

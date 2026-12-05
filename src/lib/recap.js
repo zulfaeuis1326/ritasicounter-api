@@ -1,5 +1,5 @@
 const { pool } = require("@/lib/db");
-const { MATERIALS } = require("@/lib/materials");
+const { MATERIALS, NO_SEAM } = require("@/lib/materials");
 
 // Urutan jam standar untuk tiap tipe shift, dipakai sebagai kolom tabel.
 // Shift 1: mulai 07:00 -> kolom jam 7..18. Shift 2 (malam): mulai 19:00 -> kolom 19..23, 0..6.
@@ -40,9 +40,10 @@ async function buildRecap(shiftId, onlyUnitId = null, onlyOperatorId = null) {
   // punya data ritasi di shift ini — supaya export/rekap shift lama tetap lengkap
   // walau unitnya belakangan dihapus dari daftar aktif.
   const unitsRes = await pool.query(
-    `SELECT DISTINCT u.*, f.name AS fleet_name, p.name AS pit_name
+    `SELECT DISTINCT u.*, f.name AS fleet_name, p.name AS pit_name, sm.name AS seam_name
      FROM units u
      LEFT JOIN fleets f ON f.id = u.fleet_id
+     LEFT JOIN seams sm ON sm.id = f.seam_id
      LEFT JOIN pits p ON p.id = u.pit_id
      WHERE (u.active = true OR u.id IN (SELECT DISTINCT unit_id FROM ritasi_clicks WHERE shift_id = $1))
        AND ($2::int IS NULL OR u.id = $2)
@@ -50,31 +51,44 @@ async function buildRecap(shiftId, onlyUnitId = null, onlyOperatorId = null) {
     [shiftId, onlyUnitId]
   );
   const clicksRes = await pool.query(
-    `SELECT unit_id, jam, material, COUNT(*)::int AS jumlah
+    `SELECT unit_id, jam, material, seam_id, COUNT(*)::int AS jumlah
      FROM ritasi_clicks
      WHERE shift_id = $1
        AND ($2::int IS NULL OR unit_id = $2)
        AND ($3::int IS NULL OR operator_id = $3)
-     GROUP BY unit_id, jam, material`,
+     GROUP BY unit_id, jam, material, seam_id`,
     [shiftId, onlyUnitId, onlyOperatorId]
   );
+
+  // Nama seam (termasuk yang sudah dihapus, supaya data lama tetap terbaca).
+  const seamRes = await pool.query(`SELECT id, name FROM seams`);
+  const seamNames = new Map(seamRes.rows.map((r) => [r.id, r.name]));
 
   const actualJams = [...new Set(clicksRes.rows.map((r) => r.jam))];
   const hours = hourSequence(shift.shift_type, actualJams);
 
   // index: unitId -> jam -> material -> jumlah
+  // coalIdx: unitId -> jam -> namaSeam -> jumlah (khusus COAL, rincian di dalam total COAL)
   const index = {};
+  const coalIdx = {};
   for (const row of clicksRes.rows) {
     if (!index[row.unit_id]) index[row.unit_id] = {};
     if (!index[row.unit_id][row.jam]) index[row.unit_id][row.jam] = {};
-    index[row.unit_id][row.jam][row.material] = row.jumlah;
+    index[row.unit_id][row.jam][row.material] = (index[row.unit_id][row.jam][row.material] || 0) + row.jumlah;
+    if (row.material === "COAL") {
+      const nm = (row.seam_id && seamNames.get(row.seam_id)) || NO_SEAM;
+      if (!coalIdx[row.unit_id]) coalIdx[row.unit_id] = {};
+      if (!coalIdx[row.unit_id][row.jam]) coalIdx[row.unit_id][row.jam] = {};
+      coalIdx[row.unit_id][row.jam][nm] = (coalIdx[row.unit_id][row.jam][nm] || 0) + row.jumlah;
+    }
   }
 
   const units = unitsRes.rows.map((u) => {
     const hourly = hours.map((jam) => {
       const materialsAtHour = index[u.id]?.[jam] || {};
       const total = Object.values(materialsAtHour).reduce((a, b) => a + b, 0);
-      return { jam, total, materials: materialsAtHour };
+      const coalSeams = coalIdx[u.id]?.[jam] || {};
+      return { jam, total, materials: materialsAtHour, coalSeams };
     });
 
     const materialTotals = Object.fromEntries(MATERIALS.map((m) => [m, 0]));
@@ -86,6 +100,11 @@ async function buildRecap(shiftId, onlyUnitId = null, onlyOperatorId = null) {
       }
     }
 
+    const unitCoalSeams = {};
+    for (const h of hourly) {
+      for (const [nm, n] of Object.entries(h.coalSeams)) unitCoalSeams[nm] = (unitCoalSeams[nm] || 0) + n;
+    }
+
     return {
       id: u.id,
       name: u.name,
@@ -93,6 +112,8 @@ async function buildRecap(shiftId, onlyUnitId = null, onlyOperatorId = null) {
       fleet_name: u.fleet_name,
       pit_id: u.pit_id,
       pit_name: u.pit_name,
+      seam_name: u.seam_name,
+      coalSeams: unitCoalSeams,
       hourly,
       materialTotals,
       total: unitTotal,
@@ -104,11 +125,15 @@ async function buildRecap(shiftId, onlyUnitId = null, onlyOperatorId = null) {
   for (const u of units) {
     for (const m of MATERIALS) grandMaterialTotals[m] += u.materialTotals[m];
   }
+  const grandCoalSeams = {};
+  for (const u of units) {
+    for (const [nm, n] of Object.entries(u.coalSeams)) grandCoalSeams[nm] = (grandCoalSeams[nm] || 0) + n;
+  }
   const grandHourlyTotals = hours.map((jam, i) =>
     units.reduce((a, u) => a + u.hourly[i].total, 0)
   );
 
-  return { shift, hours, units, grandTotal, grandMaterialTotals, grandHourlyTotals };
+  return { shift, hours, units, grandTotal, grandMaterialTotals, grandCoalSeams, grandHourlyTotals };
 }
 
 // Posisi relatif suatu jam terhadap awal shift (dipakai buat urutan kronologis & validasi).
