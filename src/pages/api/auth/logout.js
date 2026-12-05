@@ -13,11 +13,14 @@ export default async function handler(req, res) {
     // Operator: lepas kunci unit begitu logout, supaya login berikutnya bisa
     // pilih unit lain lagi (bukan terkunci permanen sampai admin reset).
     const user = await getUserFromReq(req);
-    // Excavator pilihan operator dan lokasi PIT kerja pengawas ikut dilepas, supaya pilihan kemarin
-    // tidak terbawa ke shift berikutnya dan ritasi tidak salah dicatat.
-    if (user && user.role === "operator" && (user.unit_id || user.fleet_id)) {
-      await pool.query(`UPDATE users SET unit_id = NULL, fleet_id = NULL WHERE id = $1`, [user.id]);
-    } else if (user && user.role !== "operator" && user.work_set) {
+    // Excavator (fleet_id) operator SENGAJA dipertahankan, jadi tidak perlu setting ulang tiap login.
+    // Kalau pindah excavator, operator ubah sendiri di Pengaturan. Yang dilepas hanya kunci unit.
+    // Lokasi PIT kerja pengawas tetap dilepas seperti sebelumnya.
+    if (user && user.role === "operator") {
+      if (user.unit_id) {
+        await pool.query(`UPDATE users SET unit_id = NULL WHERE id = $1`, [user.id]);
+      }
+    } else if (user && user.work_set) {
       await pool.query(`UPDATE users SET work_set = false, work_pit_id = NULL WHERE id = $1`, [user.id]);
     }
 
