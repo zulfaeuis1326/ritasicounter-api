@@ -90,16 +90,24 @@ export default async function handler(req, res) {
         }
       }
 
+      // Seam batubara: klik COAL mencatat seam milik fleet (excavator) saat itu sebagai snapshot,
+      // jadi rekap lama tidak bergeser kalau pengawas mengganti seam fleet belakangan.
+      let snapSeamId = null;
+      if (material === "COAL" && snapFleetId) {
+        const sr = await pool.query(`SELECT seam_id FROM fleets WHERE id = $1`, [snapFleetId]);
+        snapSeamId = (sr.rows[0] && sr.rows[0].seam_id) || null;
+      }
+
       const inserted = await pool.query(
-        `INSERT INTO ritasi_clicks (unit_id, shift_id, material, jam, operator_id, fleet_id, pit_id, client_request_id, entry_mode)
+        `INSERT INTO ritasi_clicks (unit_id, shift_id, material, jam, operator_id, fleet_id, pit_id, client_request_id, entry_mode, seam_id)
          SELECT $1::int, $2::int, $3::text, $4::int, $5::int, $6::int, $7::int,
                 CASE WHEN $8::text IS NULL THEN NULL ELSE $8::text || ':' || g END,
-                $9::text
+                $9::text, $11::int
          FROM generate_series(1, $10::int) AS g
          ON CONFLICT (client_request_id) WHERE client_request_id IS NOT NULL DO NOTHING
          RETURNING id`,
         [unitId, shift.id, material, jam, user.id, snapFleetId, snapPitId,
-         requestId, isSupervisor ? "pengawas" : "operator", qty]
+         requestId, isSupervisor ? "pengawas" : "operator", qty, snapSeamId]
       );
       const duplicate = inserted.rows.length === 0;
       clearCache("recap:");

@@ -1,6 +1,8 @@
 const { pool, ensureSchema } = require("@/lib/db");
 const { getUserFromReq } = require("@/lib/auth");
 const { atLeast } = require("@/lib/roles");
+const { logActivity } = require("@/lib/activity");
+const { clearCache } = require("@/lib/cache");
 
 export default async function handler(req, res) {
   try {
@@ -9,9 +11,10 @@ export default async function handler(req, res) {
     if (req.method === "GET") {
       // Publik — dipakai di halaman utama (nampilin fleet + unit-unit yang gabung situ).
       const result = await pool.query(
-        `SELECT f.id, f.name, f.pit_id, p.name AS pit_name
+        `SELECT f.id, f.name, f.pit_id, p.name AS pit_name, f.seam_id, s.name AS seam_name
          FROM fleets f
          LEFT JOIN pits p ON p.id = f.pit_id
+         LEFT JOIN seams s ON s.id = f.seam_id
          WHERE f.active = true
          ORDER BY f.name`
       );
@@ -33,6 +36,23 @@ export default async function handler(req, res) {
         const { fleetId, pitId } = req.body || {};
         if (!fleetId) return res.status(400).json({ error: "fleetId wajib diisi" });
         await pool.query(`UPDATE fleets SET pit_id = $1 WHERE id = $2`, [pitId || null, fleetId]);
+        return res.status(200).json({ ok: true });
+      }
+
+      // Seam COAL yang sedang digali PC ini. Berlaku untuk klik COAL berikutnya (klik lama tidak berubah).
+      if (action === "set_seam") {
+        const { fleetId, seamId } = req.body || {};
+        if (!fleetId) return res.status(400).json({ error: "fleetId wajib diisi" });
+        let sid = null;
+        if (seamId !== null && seamId !== undefined && seamId !== "") {
+          sid = Number(seamId);
+          const ok = await pool.query(`SELECT 1 FROM seams WHERE id = $1 AND active = true`, [sid]);
+          if (ok.rows.length === 0) return res.status(400).json({ error: "Seam tidak ditemukan" });
+        }
+        await pool.query(`UPDATE fleets SET seam_id = $1 WHERE id = $2`, [sid, fleetId]);
+        await logActivity(user.id, "set_fleet_seam", { fleetId, seamId: sid });
+        clearCache("recap:");
+        clearCache("display:");
         return res.status(200).json({ ok: true });
       }
 
