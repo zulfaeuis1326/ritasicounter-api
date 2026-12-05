@@ -286,7 +286,7 @@ async function runMigrations() {
 // Naikkan angka ini SETIAP KALI isi runMigrations() berubah. Selama versi di database sama,
 // migrasi dilewati sepenuhnya, jadi cold start tidak lagi menjalankan DDL (yang mengunci
 // tabel) dan dua instance tidak berebut mengubah struktur bersamaan.
-const SCHEMA_VERSION = "2026-11-02-approval-1";
+const SCHEMA_VERSION = "2026-12-05-seam-1";
 
 async function currentVersion() {
   const r = await pool.query(`SELECT value FROM app_settings WHERE key = 'schema_version'`);
