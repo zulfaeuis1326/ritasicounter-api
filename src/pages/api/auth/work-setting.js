@@ -1,5 +1,6 @@
 const { pool, ensureSchema } = require("@/lib/db");
 const { getUserFromReq } = require("@/lib/auth");
+const { clearCache } = require("@/lib/cache");
 
 function parseId(raw) {
   if (raw === null || raw === undefined || raw === "") return null;
@@ -45,6 +46,17 @@ export default async function handler(req, res) {
           if (ok.rows.length === 0) return res.status(400).json({ error: "Excavator tidak ditemukan" });
         }
         await pool.query(`UPDATE users SET fleet_id = $1 WHERE id = $2`, [fleetId, user.id]);
+        // Sinkron: unit yang sedang dipegang operator ikut pindah ke excavator ini (dan PIT-nya),
+        // supaya rekap, Kelola Fleet, dan tampilan pengawas/admin menunjukkan data yang sama.
+        if (fleetId !== null && user.unit_id) {
+          await pool.query(
+            `UPDATE units SET fleet_id = f.id, pit_id = COALESCE(f.pit_id, units.pit_id)
+             FROM fleets f WHERE f.id = $1 AND units.id = $2`,
+            [fleetId, user.unit_id]
+          );
+          clearCache("recap:");
+          clearCache("display:");
+        }
         return res.status(200).json({ ok: true, fleetId });
       }
 
