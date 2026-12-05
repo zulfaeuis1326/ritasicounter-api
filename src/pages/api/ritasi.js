@@ -29,7 +29,11 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: "Kamu hanya bisa input untuk unit kamu sendiri" });
       }
 
-      const shift = await getOrCreateOpenShift();
+      // Shift dan data unit tidak saling bergantung: jalankan bersamaan (hemat 1 round trip ke database).
+      const [shift, unitRes] = await Promise.all([
+        getOrCreateOpenShift(),
+        pool.query(`SELECT fleet_id, pit_id FROM units WHERE id = $1 AND active = true`, [unitId]),
+      ]);
       const currentHour = nowParts().hour;
 
       // Jam manual (opsional) — buat nutup ritasi yang kelewat karena operator baru bisa
@@ -47,10 +51,6 @@ export default async function handler(req, res) {
         jam = requestedJam;
       }
 
-      const unitRes = await pool.query(
-        `SELECT fleet_id, pit_id FROM units WHERE id = $1 AND active = true`,
-        [unitId]
-      );
       if (unitRes.rows.length === 0) {
         return res.status(404).json({ error: "Unit tidak ditemukan / sudah tidak aktif" });
       }
@@ -82,18 +82,20 @@ export default async function handler(req, res) {
       // Tanpa pilihan, atau excavator sudah nonaktif, pakai PC dan PIT milik unit seperti biasa.
       let snapFleetId = unitRes.rows[0].fleet_id;
       let snapPitId = unitRes.rows[0].pit_id;
+      let snapSeamId = null;
+
+      // Satu query untuk fleet: PIT excavator pilihan operator dan seam-nya sekaligus.
+      // Seam batubara: klik COAL mencatat seam milik fleet (excavator) saat itu sebagai snapshot,
+      // jadi rekap lama tidak bergeser kalau pengawas mengganti seam fleet belakangan.
       if (!isSupervisor && user.fleet_id) {
-        const fr = await pool.query(`SELECT id, pit_id FROM fleets WHERE id = $1 AND active = true`, [user.fleet_id]);
+        const fr = await pool.query(`SELECT id, pit_id, seam_id FROM fleets WHERE id = $1 AND active = true`, [user.fleet_id]);
         if (fr.rows.length > 0) {
           snapFleetId = fr.rows[0].id;
           snapPitId = fr.rows[0].pit_id || snapPitId;
+          if (material === "COAL") snapSeamId = fr.rows[0].seam_id || null;
         }
       }
-
-      // Seam batubara: klik COAL mencatat seam milik fleet (excavator) saat itu sebagai snapshot,
-      // jadi rekap lama tidak bergeser kalau pengawas mengganti seam fleet belakangan.
-      let snapSeamId = null;
-      if (material === "COAL" && snapFleetId) {
+      if (material === "COAL" && snapSeamId === null && snapFleetId && !(user.fleet_id && snapFleetId === user.fleet_id)) {
         const sr = await pool.query(`SELECT seam_id FROM fleets WHERE id = $1`, [snapFleetId]);
         snapSeamId = (sr.rows[0] && sr.rows[0].seam_id) || null;
       }
