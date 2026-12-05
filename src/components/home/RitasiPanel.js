@@ -1,6 +1,7 @@
 import Combobox from "@/components/Combobox";
 import { useState } from "react";
 import ShareWaModal from "@/components/home/ShareWaModal";
+import { seamText } from "@/lib/materials";
 
 function WhatsappIcon() {
   return (
@@ -91,6 +92,7 @@ export default function RitasiPanel({
             >
               {m}
               <span className="mat-btn-cnt">{count} rit</span>
+              {m === "COAL" && selectedUnitRecap && selectedUnitRecap.seam_name ? <span className="mat-btn-cnt">Seam {selectedUnitRecap.seam_name}</span> : null}
             </button>
           );
         })}
@@ -166,11 +168,15 @@ export default function RitasiPanel({
         buildMessage={function (selectedJams) {
           const picked = (selectedUnitRecap ? selectedUnitRecap.hourly : []).filter(function (h) { return selectedJams.includes(h.jam); });
           const totalMat = {};
+          const totalCoal = {};
           let grandTotal = 0;
           picked.forEach(function (h) {
             grandTotal += h.total;
             Object.entries(h.materials || {}).forEach(function (entry) {
               totalMat[entry[0]] = (totalMat[entry[0]] || 0) + entry[1];
+            });
+            Object.entries(h.coalSeams || {}).forEach(function (entry) {
+              totalCoal[entry[0]] = (totalCoal[entry[0]] || 0) + entry[1];
             });
           });
           const lines = [
@@ -182,12 +188,12 @@ export default function RitasiPanel({
             "Rincian per jam:",
             ...picked.map(function (h) {
               const mat = MATERIALS.filter(function (m) { return h.materials && h.materials[m]; })
-                .map(function (m) { return m + " " + h.materials[m]; }).join(", ");
+                .map(function (m) { return m + " " + h.materials[m] + (m === "COAL" && seamText(h.coalSeams) ? " (" + seamText(h.coalSeams) + ")" : ""); }).join(", ");
               return "- " + String(h.jam).padStart(2, "0") + ":00 -> " + h.total + " rit" + (mat ? " (" + mat + ")" : "");
             }),
             "",
             "Total material:",
-            ...MATERIALS.filter(function (m) { return totalMat[m]; }).map(function (m) { return "- " + m + ": " + totalMat[m] + " rit"; }),
+            ...MATERIALS.filter(function (m) { return totalMat[m]; }).map(function (m) { return "- " + m + ": " + totalMat[m] + " rit" + (m === "COAL" && seamText(totalCoal) ? " (" + seamText(totalCoal) + ")" : ""); }),
             "",
             "Total keseluruhan: " + grandTotal + " rit",
           ].filter(function (l) { return l !== null; });
@@ -196,4 +202,4 @@ export default function RitasiPanel({
       />
     </section>
   );
-            }
+}
