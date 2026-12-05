@@ -1,41 +1,55 @@
-/* ===== Animasi loading (PageLoader, InlineLoader, RouteLoader) ===== */
+/* ===== Animasi loading (PageLoader, InlineLoader, RouteLoader) =====
+   Hanya transform/opacity yang dianimasikan (jalur GPU, tanpa layout/paint berat).
+   Tidak ada aset gambar atau font tambahan. */
 .pl-screen {
+  --pl-cycle: 3.4s; /* satu putaran = satu rit: muat, angkut, tumpah */
   position: fixed; inset: 0; z-index: 50;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
   background: var(--bg);
   animation: pl-in 0.25s ease both;
 }
-.pl-stack { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
-.pl-halo {
-  position: absolute; inset: 8px; border-radius: 50%;
-  background: var(--accent-soft);
-  animation: pl-pulse 1.6s ease-in-out infinite;
+.pl-scene { display: flex; flex-direction: column; align-items: center; width: 200px; }
+.pl-truck { display: block; width: 132px; height: auto; overflow: visible; margin-bottom: -5px; animation: pl-bob 0.5s ease-in-out infinite; }
+.pl-road {
+  position: relative; width: 200px; height: 8px; overflow: hidden; border-radius: 4px;
+  background: var(--ink, var(--text));
 }
-.pl-ring {
-  position: absolute; inset: 0; border-radius: 50%;
-  border: 3px solid transparent;
-  border-top-color: var(--accent);
-  border-right-color: var(--accent);
-  animation: pl-spin 0.9s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite;
+.pl-road span {
+  position: absolute; left: 0; top: 3px; height: 2px; width: calc(100% + 40px);
+  background: repeating-linear-gradient(90deg, var(--accent-hi) 0 22px, transparent 22px 40px);
+  animation: pl-road 0.55s linear infinite;
 }
-.pl-ring-2 {
-  inset: 9px;
-  border-top-color: var(--accent-2, var(--accent-hi));
-  border-right-color: transparent;
-  border-left-color: var(--accent-2, var(--accent-hi));
-  animation-duration: 1.35s;
-  animation-direction: reverse;
-}
-.pl-logo { position: relative; width: 38px; height: 38px; object-fit: cover; border-radius: 50%; background: transparent; }
+.pl-text { margin: 0; font-size: 14px; letter-spacing: 0.02em; color: var(--text-muted); animation: pl-breathe 1.8s ease-in-out infinite; }
 
-.pl-dots { display: inline-flex; gap: 6px; }
+/* Bagian truk (warna ikut tema lewat variabel) */
+.pl-frame { fill: var(--ink, var(--text)); }
+.pl-bed { fill: var(--accent); }
+.pl-coal { fill: var(--mat-coal, #34495e); }
+.pl-chunk { fill: var(--mat-coal, #34495e); opacity: 0; }
+.pl-cab { fill: var(--accent-strong, var(--accent)); }
+.pl-win { fill: var(--surface); }
+.pl-tire { fill: var(--ink, var(--text)); }
+.pl-hub { fill: var(--accent-hi); }
+.pl-spoke { stroke: var(--surface); stroke-width: 2; stroke-linecap: round; fill: none; opacity: 0.75; }
+.pl-dust { fill: var(--text-muted); opacity: 0; transform-origin: 16px 51px; animation: pl-dust 0.9s ease-out infinite; }
+.pl-dust-2 { animation-delay: 0.45s; }
+
+.pl-wheel { animation: pl-spin 0.55s linear infinite; }
+.pl-bed-g { transform-origin: 8px 36px; animation: pl-tilt var(--pl-cycle) ease-in-out infinite; }
+.pl-pile { transform-origin: 34px 17px; animation: pl-pile var(--pl-cycle) ease-in-out infinite; }
+.pl-chunk { animation: pl-chunk var(--pl-cycle) ease-in infinite; }
+.pl-chunk-2 { animation-delay: 0.06s; }
+.pl-chunk-3 { animation-delay: 0.12s; }
+
+/* Versi kecil: tiga blok material melompat bergantian */
+.pl-dots { display: inline-flex; gap: 5px; align-items: flex-end; }
 .pl-dots i {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: var(--accent);
-  animation: pl-bounce 1s ease-in-out infinite;
+  width: 8px; height: 8px; border-radius: 2px;
+  background: var(--mat-ob, var(--accent));
+  animation: pl-hop 0.9s ease-in-out infinite;
 }
-.pl-dots i:nth-child(2) { animation-delay: 0.15s; background: var(--accent-hi); }
-.pl-dots i:nth-child(3) { animation-delay: 0.3s; background: var(--accent-2, var(--accent)); }
+.pl-dots i:nth-child(2) { animation-delay: 0.12s; background: var(--mat-coal, var(--accent-hi)); }
+.pl-dots i:nth-child(3) { animation-delay: 0.24s; background: var(--mat-soil, var(--accent-2, var(--accent))); }
 .pl-dots-sm i { width: 6px; height: 6px; }
 .pl-inline { display: inline-flex; align-items: center; vertical-align: middle; min-height: 18px; }
 .pl-banner .pl-dots i, .shift-banner .pl-dots i { background: currentColor; opacity: 0.85; }
@@ -45,14 +59,13 @@
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 
-/* Transisi halaman */
+/* Transisi halaman: garis jalan putus-putus di atas layar + roda kecil di pojok */
 .rl-root { position: fixed; top: 0; left: 0; right: 0; z-index: 9999; pointer-events: none; }
-.rl-bar { height: 3px; overflow: hidden; background: var(--accent-soft); }
+.rl-bar { height: 4px; overflow: hidden; background: var(--accent-soft); }
 .rl-bar span {
-  display: block; height: 100%; width: 40%;
-  background: linear-gradient(90deg, var(--accent), var(--accent-hi), var(--accent-2, var(--accent)));
-  border-radius: 0 3px 3px 0;
-  animation: rl-slide 1s ease-in-out infinite;
+  display: block; height: 100%; width: calc(100% + 40px);
+  background: repeating-linear-gradient(90deg, var(--accent) 0 22px, transparent 22px 40px);
+  animation: rl-road 0.45s linear infinite;
 }
 .rl-chip {
   position: absolute; top: 14px; right: 14px;
@@ -63,17 +76,41 @@
   animation: pl-in 0.2s ease both;
 }
 .rl-spin {
-  width: 16px; height: 16px; border-radius: 50%;
-  border: 2.5px solid var(--accent-soft); border-top-color: var(--accent);
-  animation: pl-spin 0.7s linear infinite;
+  position: relative; width: 20px; height: 20px; border-radius: 50%;
+  border: 3px solid var(--ink, var(--text));
+  background: repeating-conic-gradient(var(--accent) 0 14deg, transparent 14deg 60deg);
+  animation: pl-spin 0.6s linear infinite;
+}
+.rl-spin::after {
+  content: ""; position: absolute; inset: 3px; border-radius: 50%;
+  background: var(--surface);
 }
 
 @keyframes pl-spin { to { transform: rotate(360deg); } }
-@keyframes pl-pulse { 0%, 100% { transform: scale(0.85); opacity: 0.6; } 50% { transform: scale(1.05); opacity: 1; } }
-@keyframes pl-bounce { 0%, 80%, 100% { transform: translateY(0); opacity: 0.55; } 40% { transform: translateY(-7px); opacity: 1; } }
 @keyframes pl-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes rl-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+@keyframes pl-road { to { transform: translateX(-40px); } }
+@keyframes rl-road { to { transform: translateX(-40px); } }
+@keyframes pl-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.2px); } }
+@keyframes pl-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes pl-hop { 0%, 70%, 100% { transform: translateY(0); } 35% { transform: translateY(-7px); } }
+/* Satu rit: bak naik, batubara tumpah dari belakang, bak turun, terisi lagi */
+@keyframes pl-tilt { 0%, 38% { transform: rotate(0); } 54%, 66% { transform: rotate(-24deg); } 84%, 100% { transform: rotate(0); } }
+@keyframes pl-pile { 0% { transform: scaleY(0.15); } 14%, 46% { transform: scaleY(1); } 64%, 100% { transform: scaleY(0.15); } }
+@keyframes pl-chunk {
+  0%, 52% { opacity: 0; transform: translate(0, 0); }
+  56% { opacity: 1; }
+  72% { opacity: 0; transform: translate(-14px, 16px); }
+  100% { opacity: 0; transform: translate(-14px, 16px); }
+}
+@keyframes pl-dust {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  25% { opacity: 0.4; }
+  100% { opacity: 0; transform: translate(-22px, -7px) scale(1.8); }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .pl-ring, .pl-ring-2, .pl-halo, .pl-dots i, .rl-bar span, .rl-spin { animation-duration: 2.4s; }
-}
+  .pl-truck, .pl-road span, .pl-wheel, .pl-bed-g, .pl-pile, .pl-chunk, .pl-dust, .pl-dots i { animation: none; }
+  .pl-pile { transform: none; }
+  .rl-bar span, .rl-spin { animation-duration: 2.4s; }
+  .pl-text { animation-duration: 3s; }
+                                                                                  }
