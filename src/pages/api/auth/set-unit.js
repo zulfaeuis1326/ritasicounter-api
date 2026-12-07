@@ -1,18 +1,5 @@
 const { pool, ensureSchema } = require("@/lib/db");
 const { getUserFromReq } = require("@/lib/auth");
-const { clearCache } = require("@/lib/cache");
-
-// Excavator operator tersimpan permanen. Unit yang baru dipilih saat login ikut ke excavator itu.
-async function followFleet(user, unitId) {
-  if (!user.fleet_id) return;
-  await pool.query(
-    `UPDATE units SET fleet_id = f.id, pit_id = COALESCE(f.pit_id, units.pit_id)
-     FROM fleets f WHERE f.id = $1 AND f.active = true AND units.id = $2`,
-    [user.fleet_id, unitId]
-  );
-  clearCache("recap:");
-  clearCache("display:");
-}
 
 export default async function handler(req, res) {
   try {
@@ -63,7 +50,6 @@ export default async function handler(req, res) {
         }
       }
       await pool.query(`UPDATE users SET unit_id = $1 WHERE id = $2`, [unit.id, user.id]);
-      await followFleet(user, unit.id);
       return res.status(200).json({ ok: true });
     }
 
@@ -75,8 +61,8 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Unit tidak ditemukan/tidak aktif" });
     }
 
+    // Excavator melekat ke unit (units.fleet_id), jadi memilih unit otomatis membawa excavator unit itu.
     await pool.query(`UPDATE users SET unit_id = $1 WHERE id = $2`, [unitId, user.id]);
-    await followFleet(user, unitId);
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error("Error di /api/auth/set-unit:", err);
