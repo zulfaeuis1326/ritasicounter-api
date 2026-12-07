@@ -13,8 +13,8 @@ export default async function handler(req, res) {
     // Operator: lepas kunci unit begitu logout, supaya login berikutnya bisa
     // pilih unit lain lagi (bukan terkunci permanen sampai admin reset).
     const user = await getUserFromReq(req);
-    // Excavator (fleet_id) operator SENGAJA dipertahankan, jadi tidak perlu setting ulang tiap login.
-    // Kalau pindah excavator, operator ubah sendiri di Pengaturan. Yang dilepas hanya kunci unit.
+    // Excavator melekat ke UNIT (units.fleet_id), bukan ke akun, jadi logout tidak menyentuhnya.
+    // Yang dilepas hanya kunci unit milik operator ini.
     // Lokasi PIT kerja pengawas tetap dilepas seperti sebelumnya.
     if (user && user.role === "operator") {
       if (user.unit_id) {
