@@ -143,10 +143,10 @@ async function getUserFromReq(req, opts) {
 
   const result = await pool.query(
     `SELECT u.id, u.username, u.role, u.unit_id, u.status, u.token_version, un.name AS unit_name,
-            u.fleet_id, f.name AS fleet_name, u.work_pit_id, u.work_set, wp.name AS work_pit_name
+            un.fleet_id AS fleet_id, f.name AS fleet_name, u.work_pit_id, u.work_set, wp.name AS work_pit_name
      FROM users u
      LEFT JOIN units un ON un.id = u.unit_id
-     LEFT JOIN fleets f ON f.id = u.fleet_id
+     LEFT JOIN fleets f ON f.id = un.fleet_id
      LEFT JOIN pits wp ON wp.id = u.work_pit_id
      WHERE u.id = $1`,
     [payload.userId]
