@@ -1,6 +1,7 @@
 const { pool, ensureSchema } = require("@/lib/db");
 const { getUserFromReq } = require("@/lib/auth");
 const { clearCache } = require("@/lib/cache");
+const { logActivity } = require("@/lib/activity");
 
 function parseId(raw) {
   if (raw === null || raw === undefined || raw === "") return null;
@@ -9,7 +10,8 @@ function parseId(raw) {
 }
 
 // Pengaturan kerja per akun:
-//  - operator  : excavator (PC/Loader) tempat dia muat  -> users.fleet_id
+//  - operator  : excavator (PC/Loader) tempat unitnya memuat -> units.fleet_id
+//                (melekat ke UNIT/hauler, bukan ke akun; siapa pun yang login di unit itu memakainya)
 //  - pengawas+ : lokasi PIT kerja (null = Semua PIT)    -> users.work_pit_id (+ work_set)
 export default async function handler(req, res) {
   try {
@@ -45,18 +47,20 @@ export default async function handler(req, res) {
           const ok = await pool.query(`SELECT 1 FROM fleets WHERE id = $1 AND active = true`, [fleetId]);
           if (ok.rows.length === 0) return res.status(400).json({ error: "Excavator tidak ditemukan" });
         }
-        await pool.query(`UPDATE users SET fleet_id = $1 WHERE id = $2`, [fleetId, user.id]);
-        // Sinkron: unit yang sedang dipegang operator ikut pindah ke excavator ini (dan PIT-nya),
-        // supaya rekap, Kelola Fleet, dan tampilan pengawas/admin menunjukkan data yang sama.
-        if (fleetId !== null && user.unit_id) {
+        if (!user.unit_id) return res.status(400).json({ error: "Pilih unit dulu sebelum mengatur excavator" });
+        // Excavator disimpan di UNIT (hauler). Kosong = lepas excavator dari unit ini.
+        if (fleetId !== null) {
           await pool.query(
             `UPDATE units SET fleet_id = f.id, pit_id = COALESCE(f.pit_id, units.pit_id)
              FROM fleets f WHERE f.id = $1 AND units.id = $2`,
             [fleetId, user.unit_id]
           );
-          clearCache("recap:");
-          clearCache("display:");
+        } else {
+          await pool.query(`UPDATE units SET fleet_id = NULL WHERE id = $1`, [user.unit_id]);
         }
+        clearCache("recap:");
+        clearCache("display:");
+        await logActivity(user.id, "assign_fleet", { unitId: user.unit_id, fleetId });
         return res.status(200).json({ ok: true, fleetId });
       }
 
