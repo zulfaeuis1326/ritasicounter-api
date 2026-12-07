@@ -43,8 +43,6 @@ export default async function handler(req, res) {
         const { unitId, fleetId } = req.body || {};
         if (!unitId) return res.status(400).json({ error: "unitId wajib diisi" });
         await pool.query(`UPDATE units SET fleet_id = $1 WHERE id = $2`, [fleetId || null, unitId]);
-        // Sinkron: operator yang sedang memegang unit ini ikut berpindah excavator.
-        await pool.query(`UPDATE users SET fleet_id = $1 WHERE role = 'operator' AND unit_id = $2`, [fleetId || null, unitId]);
         clearCache("recap:");
         clearCache("display:");
         await logActivity(user.id, "assign_fleet", { unitId, fleetId: fleetId || null });
@@ -92,12 +90,6 @@ export default async function handler(req, res) {
           `UPDATE units SET ${sets.join(", ")} WHERE id = ANY($1::int[]) AND active = true RETURNING id`,
           params
         );
-        if (setFleet) {
-          await pool.query(
-            `UPDATE users SET fleet_id = $1 WHERE role = 'operator' AND unit_id = ANY($2::int[])`,
-            [fleetId ? Number(fleetId) : null, r.rows.map((x) => x.id)]
-          );
-        }
         clearCache("recap:");
         clearCache("display:");
         await logActivity(user.id, "bulk_assign_units", {
@@ -169,4 +161,5 @@ export default async function handler(req, res) {
     console.error("Error di /api/units:", err);
     return res.status(500).json({ error: "Terjadi kesalahan pada server. Coba lagi, atau hubungi admin kalau berulang." });
   }
-}
+          }
+    
