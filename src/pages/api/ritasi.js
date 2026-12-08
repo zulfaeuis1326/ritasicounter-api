@@ -32,7 +32,12 @@ export default async function handler(req, res) {
       // Shift dan data unit tidak saling bergantung: jalankan bersamaan (hemat 1 round trip ke database).
       const [shift, unitRes] = await Promise.all([
         getOrCreateOpenShift(),
-        pool.query(`SELECT fleet_id, pit_id FROM units WHERE id = $1 AND active = true`, [unitId]),
+        pool.query(
+          `SELECT u.fleet_id, u.pit_id, f.pit_id AS fleet_pit_id, f.seam_id
+           FROM units u LEFT JOIN fleets f ON f.id = u.fleet_id
+           WHERE u.id = $1 AND u.active = true`,
+          [unitId]
+        ),
       ]);
       const currentHour = nowParts().hour;
 
@@ -78,27 +83,14 @@ export default async function handler(req, res) {
         }
       }
 
-      // Operator yang memilih excavator di Pengaturan: ritasi dicatat atas excavator itu (dan PIT-nya).
-      // Tanpa pilihan, atau excavator sudah nonaktif, pakai PC dan PIT milik unit seperti biasa.
-      let snapFleetId = unitRes.rows[0].fleet_id;
-      let snapPitId = unitRes.rows[0].pit_id;
-      let snapSeamId = null;
-
-      // Satu query untuk fleet: PIT excavator pilihan operator dan seam-nya sekaligus.
-      // Seam batubara: klik COAL mencatat seam milik fleet (excavator) saat itu sebagai snapshot,
+      // Excavator melekat ke UNIT (hauler), bukan ke akun: ritasi dicatat atas excavator yang
+      // sedang terpasang di unit ini, siapa pun operatornya. Semua dibaca dari satu query di atas.
+      // Seam batubara: klik COAL mencatat seam milik fleet saat itu sebagai snapshot,
       // jadi rekap lama tidak bergeser kalau pengawas mengganti seam fleet belakangan.
-      if (!isSupervisor && user.fleet_id) {
-        const fr = await pool.query(`SELECT id, pit_id, seam_id FROM fleets WHERE id = $1 AND active = true`, [user.fleet_id]);
-        if (fr.rows.length > 0) {
-          snapFleetId = fr.rows[0].id;
-          snapPitId = fr.rows[0].pit_id || snapPitId;
-          if (material === "COAL") snapSeamId = fr.rows[0].seam_id || null;
-        }
-      }
-      if (material === "COAL" && snapSeamId === null && snapFleetId && !(user.fleet_id && snapFleetId === user.fleet_id)) {
-        const sr = await pool.query(`SELECT seam_id FROM fleets WHERE id = $1`, [snapFleetId]);
-        snapSeamId = (sr.rows[0] && sr.rows[0].seam_id) || null;
-      }
+      const unitRow = unitRes.rows[0];
+      const snapFleetId = unitRow.fleet_id;
+      const snapPitId = isSupervisor ? unitRow.pit_id : (unitRow.fleet_pit_id || unitRow.pit_id);
+      const snapSeamId = material === "COAL" ? (unitRow.seam_id || null) : null;
 
       const inserted = await pool.query(
         `INSERT INTO ritasi_clicks (unit_id, shift_id, material, jam, operator_id, fleet_id, pit_id, client_request_id, entry_mode, seam_id)
