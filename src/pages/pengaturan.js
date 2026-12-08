@@ -92,16 +92,16 @@ export default function Pengaturan() {
           <div className="card">
             <h2 className="sec-title-icon">Pengaturan Operator</h2>
             <div className="fl-row"><span className="fl-name">Unit kamu</span><span className="fl-badge">{info.unitName || "belum dipilih"}</span></div>
-            <div className="field-label mt-12 mb-6">Excavator (PC / Loader) tempat kamu memuat</div>
+            <div className="field-label mt-12 mb-6">Excavator (PC / Loader) tempat unit ini memuat</div>
             <select className="field-input" value={choice} onChange={(e) => setChoice(e.target.value)}>
-              <option value="">Ikuti PC milik unit (bawaan)</option>
+              <option value="">Belum dipilih</option>
               {Object.keys(groups).map((k) => (
                 <optgroup key={k} label={k}>
                   {groups[k].map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </optgroup>
               ))}
             </select>
-            <div className="hint mt-8">Ritasi yang kamu catat setelah ini dicatat atas excavator yang dipilih. Ritasi sebelumnya tidak berubah. Pilihan dilepas otomatis saat kamu logout.</div>
+            <div className="hint mt-8">Excavator ini melekat ke unit {info.unitName || "kamu"}, bukan ke akunmu. Siapa pun yang login di unit ini memakai excavator yang sama sampai diganti. Ritasi sebelumnya tidak berubah.</div>
             <button className="auth-submit mt-12" disabled={saving} onClick={save}>{saving ? "Menyimpan..." : "Simpan"}</button>
           </div>
         ) : (
@@ -121,4 +121,4 @@ export default function Pengaturan() {
       </main>
     </div>
   );
-}
+          }
