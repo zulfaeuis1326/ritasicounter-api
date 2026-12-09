@@ -126,3 +126,28 @@
 @media (prefers-reduced-motion: reduce) {
   .us-tile-btn, .us-chev { transition: none; }
 }
+
+/* ===== Pemilih bergaya kartu di halaman Pengaturan (excavator / PIT) ===== */
+.fp-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg, 20px); padding: 18px 16px; box-shadow: var(--shadow-sm); margin-bottom: 16px; }
+.fp-title { margin: 0 0 6px; font: 700 18px/1.25 var(--font-body); letter-spacing: -0.01em; text-transform: none; color: var(--text); }
+.fp-lead { margin: 0 0 14px; font-size: 13px; line-height: 1.55; color: var(--text-muted); }
+.fp-now { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 10px 14px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-strong); font-size: 13px; }
+.fp-now b { font-family: var(--font-mono, monospace); letter-spacing: 0.02em; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Area daftar: tinggi lega dan bisa digulir sendiri, jadi tombol Simpan tetap terjangkau */
+.fp-scroll { margin-top: 12px; max-height: min(58vh, 460px); overflow-y: auto; overscroll-behavior: contain; padding: 3px; margin-left: -3px; margin-right: -3px; }
+.fp-group + .fp-group { margin-top: 16px; }
+.fp-group-h { display: flex; align-items: center; justify-content: space-between; margin: 2px 2px 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.fp-group-h em { font-style: normal; font-weight: 600; background: var(--surface-alt); border-radius: 999px; padding: 2px 9px; }
+.fp-none {
+  position: relative; width: 100%; display: flex; align-items: center; gap: 10px; box-sizing: border-box; margin-bottom: 14px;
+  min-height: 58px; padding: 10px 14px; text-align: left; background: #fff; border: 1.5px dashed var(--border);
+  border-radius: var(--radius); color: var(--text); cursor: pointer; font-family: var(--font-body);
+}
+.fp-none.is-on { border-style: solid; border-color: var(--accent); background: var(--accent-soft); box-shadow: var(--ring); }
+.fp-none-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fp-none-label { font-weight: 700; font-size: 15px; }
+.fp-none-check { position: static; margin-left: auto; flex: none; }
+.fp-foot { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.fp-pick { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-pick b { color: var(--text); font-family: var(--font-mono, monospace); letter-spacing: 0.02em; }
