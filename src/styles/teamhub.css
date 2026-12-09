@@ -1,38 +1,46 @@
-/* ===== Kulit "TeamHub": hijau mint, sidebar putih, kartu putih membulat =====
+/* ===== Kulit "AMM Merah": merah PPA/AMM, sidebar putih, kartu putih membulat =====
    Lapisan terakhir: menimpa admin.css, palette.css, dan theme.css. Juga memberi gaya untuk kelas baru
-   (KPI, cincin persen, kontrol segmen, kartu samping, bilah judul). Hanya warna solid, tanpa gradasi.
+   (KPI, cincin persen, kontrol segmen, kartu samping, bilah judul).
+   Warna merek cukup diganti di --accent / --accent-strong / --accent-soft di bawah ini.
+   Motif khas: pola "tally" (garis hitungan ritasi, empat garis dicoret satu) di login dan banner shift.
    Hapus import file ini di src/pages/_app.js untuk kembali ke tampilan sebelumnya. */
 :root {
-  --bg: #e9f1ee;
+  --bg: #f6f1ee;
   --surface: #ffffff;
-  --surface-alt: #f4f8f6;
-  --border: #e2eae6;
-  --text: #16241e;
-  --text-muted: #6e7f77;
+  --surface-alt: #faf5f3;
+  --border: #eadfda;
+  --text: #241a1a;
+  --text-muted: #7a6a67;
 
-  --accent: #3dcc9d;
-  --accent-hi: #3dcc9d;
-  --accent-strong: #12785a;
-  --accent-soft: #e3f7ef;
-  --accent-contrast: #0b3d2e;
-  --ink: #123b30;
-  --ink-2: #1a4d3e;
-  --accent-2: #2bb3b1;
-  --accent-2-strong: #157a79;
-  --accent-2-soft: rgba(43, 179, 177, 0.14);
-  --ok: #1f9d7a;
-  --danger: #e5566d;
+  /* Merah merek (ganti ke hex resmi PPA/AMM bila beda) */
+  --accent: #d71920;
+  --accent-hi: #e8353b;
+  --accent-strong: #a8121a;
+  --accent-soft: #fdeaea;
+  --accent-contrast: #ffffff;
+  --ink: #2b1c1c;
+  --ink-2: #3d2828;
+  --accent-2: #475569;
+  --accent-2-strong: #2f3a4a;
+  --accent-2-soft: rgba(71, 85, 105, 0.12);
+  /* Status dibuat BERBEDA dari merah merek supaya tidak tertukar: sukses hijau, bahaya oranye-bata */
+  --ok: #1f8a5b;
+  --danger: #c2410c;
   --amber: #b07a14;
-  --btn-disabled-bg: #d5e2dc;
+  --btn-disabled-bg: #ecdfdb;
 
-  --hue-1: #3dcc9d; --hue-2: #2bb3b1; --hue-3: #5b9bd5; --hue-4: #f2a65a; --hue-5: #a5c85a; --hue-6: #ef7b8a;
-  --tile-blue: #3dcc9d; --tile-green: #3dcc9d; --tile-orange: #f2a65a; --tile-red: #ef7b8a;
+  --hue-1: #d71920; --hue-2: #2f6fb0; --hue-3: #1f8a5b; --hue-4: #d98a1b; --hue-5: #475569; --hue-6: #8a4b2d;
+  --tile-blue: #d71920; --tile-green: #3d2828; --tile-orange: #d98a1b; --tile-red: #c2410c;
 
   --radius-sm: 10px; --radius: 14px; --radius-lg: 20px;
-  --shadow-sm: 0 1px 2px rgba(22, 36, 30, 0.04), 0 4px 14px rgba(22, 36, 30, 0.04);
-  --shadow-md: 0 10px 30px rgba(22, 36, 30, 0.14);
-  --ring: 0 0 0 3px rgba(61, 204, 157, 0.35);
+  --shadow-sm: 0 1px 2px rgba(36, 26, 26, 0.05), 0 4px 14px rgba(36, 26, 26, 0.05);
+  --shadow-md: 0 10px 30px rgba(36, 26, 26, 0.16);
+  --ring: 0 0 0 3px rgba(215, 25, 32, 0.28);
   --font-display: var(--font-body);
+
+  /* Pola tally: empat garis tegak dicoret satu, dipakai di login dan banner shift */
+  --tally: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='72' viewBox='0 0 96 72'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.12' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M16 14v34M30 14v34M44 14v34M58 14v34M8 40L66 22'/%3E%3C/g%3E%3C/svg%3E");
+  --tally-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='72' viewBox='0 0 96 72'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.08' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M16 14v34M30 14v34M44 14v34M58 14v34M8 40L66 22'/%3E%3C/g%3E%3C/svg%3E");
 }
 body, .v4-page { background: var(--bg); color: var(--text); }
 .card { background: var(--surface); border: 0; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
@@ -66,7 +74,7 @@ body, .v4-page { background: var(--bg); color: var(--text); }
 .fl-summary div:nth-child(n) { border-radius: var(--radius-lg); background: #fff; }
 .fl-summary div:nth-child(n) b { color: var(--accent-strong); }
 .fl-summary .fl-warn b { color: var(--danger); }
-.fl-banner-ok { background: var(--accent-soft); border-color: #bfe9d9; border-left-color: var(--accent); color: var(--accent-strong); }
+.fl-banner-ok { background: var(--accent-soft); border-color: #b9dcc7; border-left-color: var(--accent); color: var(--accent-strong); }
 /* ----- Sidebar putih + bilah judul ----- */
 .topbar { background: #fff; color: var(--text-muted); border: 0; box-shadow: var(--shadow-sm); }
 .topbar::after { content: none; }
@@ -206,3 +214,63 @@ body.op-solo .container { max-width: 560px; padding-bottom: 32px; }
 body.op-solo .pagebar-right .topbar-role-badge, body.op-solo .pagebar-user, body.op-solo .pagebar-crumb { display: none; }
 body.op-solo .toast-stack { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .pagebar-chip-warn { background: #fff4d6; color: #8a5a00; border-color: #f0d58a; }
+
+/* ===== Penyempurnaan kulit AMM Merah (harus paling akhir) ===== */
+::selection { background: rgba(215, 25, 32, 0.22); }
+:focus-visible { outline: 3px solid rgba(215, 25, 32, 0.5); outline-offset: 2px; }
+.toast-action { color: #ff9a9a; border-color: #ff9a9a; }
+.wa-panel { background: var(--surface-alt); border: 1px solid var(--border); }
+
+/* Penanda kecil di judul seksi mengikuti merah merek (sebelumnya oranye) */
+.sec-title-icon::before, .section-title::before { background: var(--accent); }
+
+/* Status tetap hijau/oranye, tidak ikut merah merek */
+.fl-banner-ok { background: #e8f5ee; border-color: #b9dcc7; border-left-color: var(--ok); color: #17683c; }
+.apv-approved { background: #e1f3e8; color: #17683c; }
+.kpi-up { color: var(--ok); }
+.kpi-warn { background: #fff4e5; }
+.fl-summary .fl-warn { background: #fff4e5; }
+
+/* Angka kartu statistik dan ringkasan: merah merek, tinta, amber */
+.stat-cards > .card:nth-child(4n + 1) .stat-card-num { color: var(--accent-strong); }
+.stat-cards > .card:nth-child(4n + 2) .stat-card-num { color: var(--ink); }
+.stat-cards > .card:nth-child(4n + 3) .stat-card-num { color: #a86b0c; }
+.fl-summary div:nth-child(5n + 1) b { color: var(--accent-strong); }
+.fl-summary div:nth-child(5n + 2) b { color: var(--ink); }
+.fl-summary div:nth-child(5n + 3) b { color: #a86b0c; }
+
+/* ----- Banner shift: merah solid + pola tally tipis ----- */
+.shift-banner { background-color: var(--accent); background-image: var(--tally-soft); background-size: 84px 63px; color: #fff; box-shadow: var(--shadow-sm); }
+.shift-banner-pill { background: rgba(255, 255, 255, 0.22); color: #fff; }
+.shift-banner-clock { color: #fff; }
+
+/* ----- Tombol material: penanda warna per material + centang saat dipilih ----- */
+.mat-btn { position: relative; gap: 4px; min-height: 76px; border: 2px solid transparent; background: var(--surface); box-shadow: var(--shadow-sm); }
+.mat-btn::before { content: ""; width: 26px; height: 6px; margin-bottom: 2px; border-radius: 3px; background: var(--dot, var(--border)); }
+.mat-grid > .mat-btn:nth-child(1) { --dot: var(--mat-ob); }
+.mat-grid > .mat-btn:nth-child(2) { --dot: var(--mat-coal); }
+.mat-grid > .mat-btn:nth-child(3) { --dot: var(--mat-soil); }
+.mat-grid > .mat-btn:nth-child(4) { --dot: var(--mat-solu); }
+.mat-grid > .mat-btn:nth-child(5) { --dot: var(--mat-mud); }
+.mat-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.mat-btn.active .mat-btn-cnt { color: var(--accent-strong); }
+.mat-btn.active::after { content: "\2713"; position: absolute; top: -8px; right: -6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; }
+
+/* ----- Login: panel merah bermotif tally + kartu masuk ----- */
+.auth-wrap { padding: 0; justify-content: flex-start; background: var(--bg); }
+.auth-wrap::before {
+  content: "Produktivitas lebih terukur.";
+  display: flex; align-items: flex-end; box-sizing: border-box;
+  width: 100%; min-height: 176px; padding: 22px 24px 48px;
+  background-color: var(--accent); background-image: var(--tally); background-size: 96px 72px;
+  color: #fff; font: 800 26px/1.1 var(--font-display); letter-spacing: -0.02em;
+}
+.auth-card { position: relative; width: calc(100% - 32px); max-width: 440px; margin: -28px 16px 0; border: 0; border-radius: 24px; box-shadow: var(--shadow-md); }
+.auth-title { color: var(--text); }
+.app-footer { margin: 18px 0 24px; }
+@media (min-width: 900px) {
+  .auth-wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: stretch; }
+  .auth-wrap::before { grid-row: 1 / span 2; min-height: 100vh; padding: 56px; font-size: 54px; }
+  .auth-card { grid-column: 2; grid-row: 1; align-self: center; justify-self: center; margin: 24px; width: 100%; box-shadow: var(--shadow-sm); }
+  .app-footer { grid-column: 2; grid-row: 2; text-align: center; }
+                  }
