@@ -22,8 +22,10 @@ export default async function handler(req, res) {
     if (req.method === "GET") {
       const [f, p] = await Promise.all([
         pool.query(
-          `SELECT f.id, f.name, f.pit_id, p.name AS pit_name
-           FROM fleets f LEFT JOIN pits p ON p.id = f.pit_id
+          `SELECT f.id, f.name, f.pit_id, p.name AS pit_name, s.name AS seam_name
+           FROM fleets f
+           LEFT JOIN pits p ON p.id = f.pit_id
+           LEFT JOIN seams s ON s.id = f.seam_id
            WHERE f.active = true ORDER BY p.name NULLS LAST, f.name`
         ),
         pool.query(`SELECT id, name FROM pits WHERE active = true ORDER BY name`),
