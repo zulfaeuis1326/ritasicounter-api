@@ -396,15 +396,17 @@ function HomeContent() {
     }
   }
 
-  async function handleRegisterOwnUnit(e) {
-    e.preventDefault();
-    if (!newSetupUnitName.trim()) return;
+  // nameArg: dipakai halaman Pilih Unit yang baru (nama dikirim langsung). Tanpa nameArg, pakai isian lama.
+  async function handleRegisterOwnUnit(e, nameArg) {
+    if (e && e.preventDefault) e.preventDefault();
+    const newName = String(nameArg !== undefined && nameArg !== null ? nameArg : newSetupUnitName).trim();
+    if (!newName) return;
     setSettingUnit(true);
     try {
       const res = await fetch("/api/auth/set-unit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ newUnitName: newSetupUnitName.trim() }),
+        body: JSON.stringify({ newUnitName: newName }),
       });
       if (res.ok) {
         window.location.reload();
@@ -528,8 +530,6 @@ function HomeContent() {
         authUser={authUser}
         setupUnits={setupUnits}
         settingUnit={settingUnit}
-        newSetupUnitName={newSetupUnitName}
-        onChangeNewSetupUnitName={setNewSetupUnitName}
         onSetUnit={handleSetUnit}
         onRegisterOwnUnit={handleRegisterOwnUnit}
         onLogout={handleLogout}
