@@ -2,58 +2,66 @@
    Hanya transform/opacity yang dianimasikan (jalur GPU, tanpa layout/paint berat).
    Tidak ada aset gambar atau font tambahan. */
 .pl-screen {
-  --pl-cycle: 3.4s;            /* satu putaran = satu rit: muat, angkut, tumpah */
-  --sany-y: #f6b81a;           /* kuning SANY */
-  --sany-ys: #d99a0b;          /* bayangan kuning */
-  --sany-k: #1d1d1f;           /* hitam */
-  --sany-r: #d7261e;           /* merah (railing tangga) */
+  --sany-y: #e8b21c;   /* kuning bodi SANY */
+  --sany-yl: #f3c940;  /* kuning terang (permukaan atas) */
+  --sany-ys: #c99412;  /* kuning bayangan */
+  --sany-k: #1d1d1f;
   position: fixed; inset: 0; z-index: 50;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
   background: var(--bg);
   animation: pl-in 0.25s ease both;
 }
-.pl-scene { display: flex; flex-direction: column; align-items: center; width: 220px; }
-.pl-truck { display: block; width: 200px; height: auto; overflow: visible; margin-bottom: -9px; animation: pl-bob 0.45s ease-in-out infinite; }
+.pl-scene { display: flex; flex-direction: column; align-items: center; width: 260px; }
+.pl-truck { display: block; width: 252px; height: auto; overflow: visible; margin-bottom: -6px; animation: pl-bob 0.45s ease-in-out infinite; }
 .pl-road {
-  position: relative; width: 220px; height: 8px; overflow: hidden; border-radius: 4px;
+  position: relative; width: 260px; height: 8px; overflow: hidden; border-radius: 4px;
   background: var(--sany-k);
 }
 .pl-road span {
-  position: absolute; left: 0; top: 3px; height: 2px; width: calc(100% + 56px);
-  background: repeating-linear-gradient(90deg, var(--sany-y) 0 32px, transparent 32px 56px);
-  animation: pl-road 0.4s linear infinite;   /* 56px / 0.4s = kecepatan keliling roda */
+  position: absolute; left: 0; top: 3px; height: 2px; width: calc(100% + 88px);
+  background: repeating-linear-gradient(90deg, var(--sany-y) 0 50px, transparent 50px 88px);
+  animation: pl-road 0.5s linear infinite;   /* 88px / 0.5s = kecepatan keliling roda */
 }
 .pl-text { margin: 0; font-size: 14px; letter-spacing: 0.02em; color: var(--text-muted); animation: pl-breathe 1.8s ease-in-out infinite; }
 
-/* Bagian truk SRT 100 */
+/* Bagian truk SRT 100 (warna datar, 2D) */
 .pl-y { fill: var(--sany-y); }
+.pl-y2 { fill: #dba718; }
+.pl-yl, .pl-yt { fill: var(--sany-yl); }
 .pl-ys { fill: var(--sany-ys); }
-.pl-rib { stroke: var(--sany-ys); stroke-width: 1.4; fill: none; }
-.pl-frame { fill: var(--sany-k); }
-.pl-tank { fill: #2b2b2e; }
-.pl-coal { fill: #2b2b30; }
-.pl-chunk { fill: #2b2b30; opacity: 0; }
-.pl-win { fill: var(--sany-k); }
-.pl-rail { stroke: var(--sany-r); stroke-width: 1.6; fill: none; stroke-linecap: round; }
-.pl-deck { fill: var(--sany-k); }
-.pl-ladder { stroke: var(--sany-k); stroke-width: 1.4; fill: none; }
-.pl-lamp { fill: #fff3b0; animation: pl-lamp 0.9s ease-in-out infinite; }
-.pl-no { font: 800 7.4px Arial, Helvetica, sans-serif; fill: #111; }
-.pl-brand { font: 900 12px Arial, Helvetica, sans-serif; letter-spacing: 1.4px; fill: #111; }
-.pl-tire { fill: #1b1b1d; }
-.pl-tread { fill: none; stroke: #3c3c40; stroke-width: 3; }
-.pl-rim { fill: var(--sany-y); }
-.pl-bolts { fill: none; stroke: var(--sany-k); stroke-width: 2; }
-.pl-cap { fill: var(--sany-k); }
-.pl-dust { fill: var(--text-muted); opacity: 0; transform-origin: 30px 97px; animation: pl-dust 0.9s ease-out infinite; }
+.pl-rib { stroke: var(--sany-ys); stroke-width: 14; fill: none; }
+.pl-under, .pl-bumper, .pl-black { fill: var(--sany-k); }
+.pl-under2 { fill: #26262a; }
+.pl-tank { fill: #2c2d31; }
+.pl-beam { fill: #c47a36; }
+.pl-beam-s { fill: #a9602a; }
+.pl-sticker { fill: #efe9d6; }
+.pl-plate { fill: #fff; stroke: #1d3a8a; stroke-width: 3; }
+.pl-no { font: 800 36px Arial, Helvetica, sans-serif; fill: #1d3a8a; }
+.pl-brand { font: 900 36px Arial, Helvetica, sans-serif; letter-spacing: 7px; fill: var(--sany-k); }
+.pl-coal { fill: #25262b; }
+.pl-glass { fill: #1a1a1c; }
+.pl-cabrail { stroke: var(--sany-k); stroke-width: 6; fill: none; }
+.pl-red { fill: #b8262c; }
+.pl-redline { stroke: #6e1216; stroke-width: 4; fill: none; }
+.pl-pole { stroke: var(--sany-k); stroke-width: 6; fill: none; stroke-linecap: round; }
+.pl-sign { fill: #c8312b; }
+.pl-sign-t { font: 800 24px Arial, Helvetica, sans-serif; fill: #fff; }
+.pl-rung { fill: var(--sany-k); }
+.pl-beacon { animation: pl-lamp 0.9s ease-in-out infinite; }
+
+.pl-tire { fill: #272729; }
+.pl-tread { fill: none; stroke: #3a3a3e; stroke-width: 22; }
+.pl-wall { fill: #1f1f21; }
+.pl-rim { fill: #d9a31e; stroke: #b88414; stroke-width: 6; }
+.pl-rim-ring { fill: #e2ad25; stroke: #b88414; stroke-width: 5; }
+.pl-bolts { fill: none; stroke: #a97a10; stroke-width: 7; }
+.pl-hub { fill: #c4910f; stroke: #a97a10; stroke-width: 4; }
+.pl-dust { fill: var(--text-muted); opacity: 0; transform-origin: 300px 640px; animation: pl-dust 0.9s ease-out infinite; }
 .pl-dust-2 { animation-delay: 0.45s; }
 
-.pl-wheel { animation: pl-spin 0.8s linear infinite; }
-.pl-bed-g { transform-origin: 26px 62px; animation: pl-tilt var(--pl-cycle) ease-in-out infinite; }
-.pl-pile { transform-origin: 58px 31px; animation: pl-pile var(--pl-cycle) ease-in-out infinite; }
-.pl-chunk { animation: pl-chunk var(--pl-cycle) ease-in infinite; }
-.pl-chunk-2 { animation-delay: 0.06s; }
-.pl-chunk-3 { animation-delay: 0.12s; }
+.pl-wheel { animation: pl-spin 1s linear infinite; }
+.pl-body { animation: pl-sway 0.9s ease-in-out infinite alternate; }
 
 /* Versi kecil: tiga blok material melompat bergantian */
 .pl-dots { display: inline-flex; gap: 5px; align-items: flex-end; }
@@ -102,30 +110,21 @@
 
 @keyframes pl-spin { to { transform: rotate(360deg); } }
 @keyframes pl-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes pl-road { to { transform: translateX(-56px); } }
+@keyframes pl-road { to { transform: translateX(-88px); } }
 @keyframes rl-road { to { transform: translateX(-40px); } }
 @keyframes pl-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.2px); } }
 @keyframes pl-lamp { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 @keyframes pl-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 @keyframes pl-hop { 0%, 70%, 100% { transform: translateY(0); } 35% { transform: translateY(-7px); } }
-/* Satu rit: bak naik, batubara tumpah dari belakang, bak turun, terisi lagi */
-@keyframes pl-tilt { 0%, 38% { transform: rotate(0); } 54%, 66% { transform: rotate(-18deg); } 84%, 100% { transform: rotate(0); } }
-@keyframes pl-pile { 0% { transform: scaleY(0.15); } 14%, 46% { transform: scaleY(1); } 64%, 100% { transform: scaleY(0.15); } }
-@keyframes pl-chunk {
-  0%, 52% { opacity: 0; transform: translate(0, 0); }
-  56% { opacity: 1; }
-  72% { opacity: 0; transform: translate(-16px, 22px); }
-  100% { opacity: 0; transform: translate(-16px, 22px); }
-}
+@keyframes pl-sway { from { transform: translateY(0); } to { transform: translateY(-5px); } }
 @keyframes pl-dust {
   0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
   25% { opacity: 0.4; }
-  100% { opacity: 0; transform: translate(-24px, -8px) scale(1.8); }
+  100% { opacity: 0; transform: translate(-95px, -35px) scale(1.8); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pl-truck, .pl-road span, .pl-wheel, .pl-bed-g, .pl-pile, .pl-chunk, .pl-dust, .pl-lamp, .pl-dots i { animation: none; }
-  .pl-pile { transform: none; }
+  .pl-truck, .pl-road span, .pl-wheel, .pl-body, .pl-dust, .pl-beacon, .pl-dots i { animation: none; }
   .rl-bar span, .rl-spin { animation-duration: 2.4s; }
   .pl-text { animation-duration: 3s; }
 }
