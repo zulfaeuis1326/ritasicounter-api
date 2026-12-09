@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import { atLeast } from "@/lib/roles";
 import Topbar from "@/components/home/Topbar";
 import PageLoader from "@/components/PageLoader";
+import WorkPicker from "@/components/WorkPicker";
 
 async function api(method, url, body) {
   const res = await fetch(url, {
@@ -78,9 +79,14 @@ export default function Pengaturan() {
     } finally { setSaving(false); }
   }
 
-  // kelompokkan excavator per PIT (untuk daftar pilihan operator)
-  const groups = {};
-  (info.fleets || []).forEach((f) => { const k = f.pit_name || "Tanpa lokasi"; (groups[k] = groups[k] || []).push(f); });
+  // Pilihan excavator (dikelompokkan per PIT) dan lokasi PIT, dalam bentuk kartu
+  const fleetOptions = (info.fleets || []).map((f) => ({
+    id: f.id,
+    name: f.name,
+    group: f.pit_name || "Tanpa lokasi",
+    sub: f.seam_name ? "Seam " + f.seam_name : "Seam belum diatur",
+  }));
+  const pitOptions = (info.pits || []).map((p) => ({ id: p.id, name: p.name }));
 
   return (
     <div className="v4-page">
@@ -89,36 +95,37 @@ export default function Pengaturan() {
         {banner && <div className={"fl-banner fl-banner-" + banner.type} role="status">{banner.type === "ok" ? "✓ " : ""}{banner.text}</div>}
 
         {isOperator ? (
-          <div className="card">
-            <h2 className="sec-title-icon">Pengaturan Operator</h2>
-            <div className="fl-row"><span className="fl-name">Unit kamu</span><span className="fl-badge">{info.unitName || "belum dipilih"}</span></div>
-            <div className="field-label mt-12 mb-6">Excavator (PC / Loader) tempat unit ini memuat</div>
-            <select className="field-input" value={choice} onChange={(e) => setChoice(e.target.value)}>
-              <option value="">Belum dipilih</option>
-              {Object.keys(groups).map((k) => (
-                <optgroup key={k} label={k}>
-                  {groups[k].map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-                </optgroup>
-              ))}
-            </select>
-            <div className="hint mt-8">Excavator ini melekat ke unit {info.unitName || "kamu"}, bukan ke akunmu. Siapa pun yang login di unit ini memakai excavator yang sama sampai diganti. Ritasi sebelumnya tidak berubah.</div>
-            <button className="auth-submit mt-12" disabled={saving} onClick={save}>{saving ? "Menyimpan..." : "Simpan"}</button>
-          </div>
+          <WorkPicker
+            title={"Excavator unit " + (info.unitName || "kamu")}
+            lead="Pilih PC / Loader tempat unit ini memuat. Pilihan melekat ke unit, bukan ke akunmu, jadi siapa pun yang login di unit ini memakai excavator yang sama sampai diganti. Ritasi sebelumnya tidak berubah."
+            searchPlaceholder="Cari excavator atau PIT"
+            options={fleetOptions}
+            noneOption={{ label: "Belum dipilih", sub: "Lepaskan excavator dari unit ini" }}
+            choice={choice}
+            savedId={info.fleetId || ""}
+            onChoice={setChoice}
+            onSave={save}
+            saving={saving}
+            actionLabel="Simpan"
+          />
         ) : (
-          <div className="card">
-            <h2 className="sec-title-icon">Lokasi PIT kerja</h2>
-            <div className="hint mb-8">{wajib ? "Pilih lokasi PIT tempat kamu bertugas sebelum lanjut. Halaman Catat Ritasi akan langsung menampilkan PIT ini." : "Ganti lokasi kalau kamu pindah tugas. Pilihan dilepas otomatis saat logout."}</div>
-            {[{ id: "", name: "Semua PIT" }, ...info.pits].map((p) => (
-              <label key={p.id || "all"} className={"pick-row" + (choice === String(p.id) ? " active" : "")}>
-                <input type="radio" name="pit" checked={choice === String(p.id)} onChange={() => setChoice(String(p.id))} />
-                <span className="pick-name">{p.name}</span>
-              </label>
-            ))}
-            <button className="auth-submit mt-12" disabled={saving} onClick={save}>{saving ? "Menyimpan..." : (wajib ? "Simpan dan Lanjut" : "Simpan Lokasi")}</button>
-          </div>
+          <WorkPicker
+            title="Lokasi PIT kerja"
+            lead={wajib ? "Pilih lokasi PIT tempat kamu bertugas sebelum lanjut. Halaman Catat Ritasi akan langsung menampilkan PIT ini." : "Ganti lokasi kalau kamu pindah tugas. Pilihan dilepas otomatis saat logout."}
+            searchPlaceholder="Cari PIT"
+            options={pitOptions}
+            noneOption={{ label: "Semua PIT", sub: "Tampilkan data dari semua lokasi" }}
+            choice={choice}
+            savedId={info.workSet ? (info.workPitId || "") : "__belum__"}
+            onChoice={setChoice}
+            onSave={save}
+            saving={saving}
+            actionLabel={wajib ? "Simpan dan lanjut" : "Simpan"}
+            allowUnchanged={!!wajib}
+          />
         )}
         <div className="app-footer">designed by Najib.dev</div>
       </main>
     </div>
   );
-          }
+}
