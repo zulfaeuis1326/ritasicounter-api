@@ -10,6 +10,7 @@ import Topbar from "@/components/home/Topbar";
 import ShiftBanner from "@/components/home/ShiftBanner";
 import RekapTable from "@/components/home/RekapTable";
 import ShiftRowMenu from "@/components/home/ShiftRowMenu";
+import DeleteAllShifts from "@/components/home/DeleteAllShifts";
 import PageLoader from "@/components/PageLoader";
 import { BCM_PER_RIT, MATERIALS, TONS_PER_RIT, TONS_PER_BCM } from "@/lib/materials";
 
@@ -442,6 +443,15 @@ export default function Dashboard() {
       {isAdmin && pastShifts.length > 0 && (
         <section className="card">
           <h2 className="sec-title-icon">Riwayat Shift</h2>
+          <DeleteAllShifts
+            notify={(m) => flash(m)}
+            onDone={() => {
+              fetch("/api/shift/list")
+                .then((res) => (res.ok ? res.json() : []))
+                .then((d) => setPastShifts(Array.isArray(d) ? d : []))
+                .catch(() => {});
+            }}
+          />
           {pastShifts.map((s) => (
             <div key={s.id} className="history-row">
               <span>{s.label}</span>
