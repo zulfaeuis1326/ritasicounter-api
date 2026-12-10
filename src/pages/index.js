@@ -11,6 +11,7 @@ import RekapTable from "@/components/home/RekapTable";
 import JamManualModal from "@/components/home/JamManualModal";
 import UnitSetupScreen from "@/components/home/UnitSetupScreen";
 import ShiftRowMenu from "@/components/home/ShiftRowMenu";
+import DeleteAllShifts from "@/components/home/DeleteAllShifts";
 import PageLoader from "@/components/PageLoader";
 
 const QUEUE_KEY = "ritasi-queue-v1";
@@ -599,6 +600,7 @@ function HomeContent() {
                 {pastShifts.length > 0 && (
                   <>
                     <div className="field-label mt-14 mb-6" >Riwayat Shift</div>
+                    {isAdmin && <DeleteAllShifts onDone={loadPastShifts} notify={function (m) { toast(m); }} />}
                     {pastShifts.map(function (s) {
                       return (
                         <div key={s.id} className="history-row">
