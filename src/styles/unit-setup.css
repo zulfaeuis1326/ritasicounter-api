@@ -151,3 +151,16 @@
 .fp-foot { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
 .fp-pick { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fp-pick b { color: var(--text); font-family: var(--font-mono, monospace); letter-spacing: 0.02em; }
+
+/* ===== Hapus Semua Riwayat Shift ===== */
+.da-trigger { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; }
+.da-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.da-check { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 14px; color: var(--text); cursor: pointer; }
+.da-check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.da-sum { display: flex; flex-direction: column; gap: 4px; min-height: 40px; padding: 10px 12px; margin-bottom: 12px; border-radius: var(--radius); background: var(--surface-alt); font-size: 14px; line-height: 1.5; }
+.da-protect { font-size: 12px; color: var(--text-muted); }
+.da-warn { margin-top: 0; }
+
+/* Tombol konfirmasi hapus harus jelas merah (tema hijau menimpa .btn-danger) */
+.da-trigger, .da-run { background: var(--danger, #e5566d); color: #fff; border: 0; }
+.da-run:disabled { background: #f1c9cf; color: #fff; cursor: default; }
